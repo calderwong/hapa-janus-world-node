@@ -36,3 +36,11 @@ No README screenshot has been captured yet for this source workspace. If a UI is
 ## License
 
 MIT License under Hapa.ai / Calder Wong. See `LICENSE`.
+
+<!-- HAPA-README-SCREENSHOT-2026-05-22 -->
+
+## Screenshot
+
+![hapa-janus-world-node UI screenshot](docs/assets/screenshots/readme-hapa-janus-world-node.png)
+
+Janus Bridge Console event tape/state/admin UI.
