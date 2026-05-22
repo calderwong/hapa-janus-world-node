@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Janus Bridge Console — Hapa Janus World Node</title>
+    <style>
+      :root {
+        --bg: #070a12;
+        --panel: rgba(255, 255, 255, 0.06);
+        --panel2: rgba(255, 255, 255, 0.04);
+        --border: rgba(255, 255, 255, 0.12);
+        --border2: rgba(255, 255, 255, 0.08);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.68);
+        --danger: #ff5d6c;
+        --ok: #2be4a6;
+        --warn: #ffc857;
+        --accent: #7aa7ff;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --radius: 14px;
+        --shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--sans);
+        color: var(--text);
+        background: radial-gradient(1200px 800px at 30% 20%, rgba(122, 167, 255, 0.16), transparent 60%),
+          radial-gradient(900px 600px at 70% 35%, rgba(43, 228, 166, 0.12), transparent 55%),
+          radial-gradient(900px 700px at 40% 80%, rgba(255, 200, 87, 0.09), transparent 60%), var(--bg);
+      }
+
+      a {
+        color: var(--accent);
+      }
+
+      code {
+        font-family: var(--mono);
+        font-size: 12px;
+        padding: 2px 6px;
+        border-radius: 8px;
+        border: 1px solid var(--border2);
+        background: rgba(0, 0, 0, 0.22);
+        color: rgba(255, 255, 255, 0.84);
+      }
+
+      .wrap {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .panel {
+        border: 1px solid var(--border);
+        background: var(--panel);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .panelHeader {
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--border2);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .title {
+        font-weight: 700;
+        letter-spacing: 0.3px;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        font-size: 12px;
+        font-family: var(--mono);
+      }
+
+      .body {
+        padding: 12px 14px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1.2fr 1.3fr 1fr;
+        gap: 12px;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 160px 1fr;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      label {
+        font-size: 12px;
+        color: var(--muted);
+        font-family: var(--mono);
+      }
+
+      input,
+      textarea,
+      select,
+      button {
+        font-family: inherit;
+      }
+
+      input,
+      textarea,
+      select {
+        width: 100%;
+        border: 1px solid var(--border2);
+        background: rgba(0, 0, 0, 0.25);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+        outline: none;
+      }
+
+      textarea {
+        min-height: 110px;
+        resize: vertical;
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      button {
+        border: 1px solid var(--border2);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: rgba(255, 255, 255, 0.09);
+      }
+
+      button.primary {
+        background: rgba(122, 167, 255, 0.18);
+        border-color: rgba(122, 167, 255, 0.35);
+      }
+
+      button.danger {
+        background: rgba(255, 93, 108, 0.12);
+        border-color: rgba(255, 93, 108, 0.35);
+      }
+
+      .pillbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .pill {
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-family: var(--mono);
+        font-size: 12px;
+        border: 1px solid var(--border2);
+        background: rgba(0, 0, 0, 0.22);
+        color: var(--muted);
+      }
+
+      .pill.ok {
+        color: rgba(43, 228, 166, 0.95);
+        border-color: rgba(43, 228, 166, 0.35);
+        background: rgba(43, 228, 166, 0.06);
+      }
+
+      .pill.bad {
+        color: rgba(255, 93, 108, 0.95);
+        border-color: rgba(255, 93, 108, 0.35);
+        background: rgba(255, 93, 108, 0.06);
+      }
+
+      .pill.warn {
+        color: rgba(255, 200, 87, 0.95);
+        border-color: rgba(255, 200, 87, 0.35);
+        background: rgba(255, 200, 87, 0.06);
+      }
+
+      .banner {
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 93, 108, 0.35);
+        background: rgba(255, 93, 108, 0.08);
+        color: rgba(255, 220, 223, 0.95);
+        font-family: var(--mono);
+        font-size: 12px;
+        white-space: pre-wrap;
+        display: none;
+        margin-bottom: 10px;
+      }
+
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .eventsList {
+        max-height: 420px;
+        overflow: auto;
+        border: 1px solid var(--border2);
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.18);
+      }
+
+      .eventRow {
+        display: grid;
+        grid-template-columns: 70px 1fr;
+        gap: 10px;
+        padding: 10px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        cursor: pointer;
+      }
+
+      .eventRow:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      .eventRow.active {
+        background: rgba(122, 167, 255, 0.12);
+      }
+
+      .eventSeq {
+        font-family: var(--mono);
+        color: var(--accent);
+      }
+
+      .eventType {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.88);
+      }
+
+      .eventMeta {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      pre {
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.35;
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      .jsonBox {
+        border: 1px solid var(--border2);
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.18);
+        padding: 10px;
+        overflow: auto;
+        max-height: 420px;
+      }
+
+      .mini {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      @media (max-width: 1200px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="panel">
+        <div class="panelHeader">
+          <div>
+            <div class="title">Janus Bridge Console</div>
+            <div class="subtitle">hapa-janus-world-node • event tape + derived snapshot • context snapshots != truth</div>
+          </div>
+          <div class="pillbar">
+            <div id="pillHealth" class="pill">health: unknown</div>
+            <div id="pillCaps" class="pill">caps: unknown</div>
+            <div id="pillLatest" class="pill">latest_seq: —</div>
+            <div id="pillTime" class="pill">last: —</div>
+          </div>
+        </div>
+        <div class="body">
+          <div class="banner" id="banner"></div>
+          <div class="row">
+            <label for="baseUrl">base_url</label>
+            <input id="baseUrl" placeholder="http://127.0.0.1:8741" />
+          </div>
+          <div class="row">
+            <label for="token">token</label>
+            <input id="token" placeholder="Bearer token (see .node_token)" />
+          </div>
+          <div class="pillbar">
+            <button id="btnConnect" class="primary">Connect</button>
+            <button id="btnDisconnect">Disconnect</button>
+            <button id="btnClearToken" class="danger">Clear Saved Token</button>
+            <div class="mini">Hint: token is stored in <code>.node_token</code> (repo root). Query-token auth is disabled by default.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <div class="panelHeader">
+            <div>
+              <div class="title">Event Tape</div>
+              <div class="subtitle">truth plane • GET /v1/world/events</div>
+            </div>
+            <div class="pillbar">
+              <button id="btnTail">Tail</button>
+              <button id="btnPause">Pause</button>
+              <button id="btnClearEvents">Clear</button>
+            </div>
+          </div>
+          <div class="body">
+            <div class="split">
+              <div>
+                <div class="row">
+                  <label for="since">since (seq)</label>
+                  <input id="since" value="0" />
+                </div>
+              </div>
+              <div>
+                <div class="row">
+                  <label for="filter">filter (type contains)</label>
+                  <input id="filter" placeholder="e.g. context.layer" />
+                </div>
+              </div>
+            </div>
+            <div class="eventsList" id="eventsList"></div>
+            <div style="height: 10px"></div>
+            <div class="pillbar" style="margin-bottom: 10px">
+              <div class="mini">selected_event</div>
+              <button id="btnCopyEvent">Copy JSON</button>
+            </div>
+            <div class="jsonBox"><pre id="eventDetail">{}</pre></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panelHeader">
+            <div>
+              <div class="title">State Snapshot</div>
+              <div class="subtitle">derived projection • GET /v1/world/state</div>
+            </div>
+            <div class="pillbar">
+              <button id="btnRefreshState">Refresh</button>
+              <button id="btnCopyState">Copy JSON</button>
+            </div>
+          </div>
+          <div class="body">
+            <div class="pillbar" style="margin-bottom: 10px">
+              <div id="pillEventsCount" class="pill">events: —</div>
+              <div id="pillUnhandled" class="pill">unhandled: —</div>
+              <div id="pillNodeSnaps" class="pill">node_snapshots: —</div>
+            </div>
+            <div class="jsonBox"><pre id="stateJson">{}</pre></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panelHeader">
+            <div>
+              <div class="title">Admin</div>
+              <div class="subtitle">commands + context ingest</div>
+            </div>
+            <div class="pillbar">
+              <button id="btnSelfTest">Quick Smoke</button>
+            </div>
+          </div>
+          <div class="body">
+            <div class="panel" style="background: var(--panel2); border-color: var(--border2); box-shadow: none">
+              <div class="panelHeader">
+                <div>
+                  <div class="title">Command Composer</div>
+                  <div class="subtitle">POST /v1/world/commands</div>
+                </div>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <label for="cmdType">type</label>
+                  <input id="cmdType" value="context.layer.set" />
+                </div>
+                <div class="row">
+                  <label for="cmdId">command_id (optional)</label>
+                  <input id="cmdId" placeholder="uuid-or-human" />
+                </div>
+                <div class="row">
+                  <label for="cmdActor">actor (json, optional)</label>
+                  <textarea id="cmdActor" placeholder='{"kind":"agent","id":"hapa-ag"}'></textarea>
+                </div>
+                <div class="row">
+                  <label for="cmdData">data (json)</label>
+                  <textarea id="cmdData">{"layer":"bridge_console"}</textarea>
+                </div>
+                <div class="pillbar">
+                  <button id="btnSendCmd" class="primary">Send Command</button>
+                  <button id="btnCopyCmdRes">Copy Last Response</button>
+                </div>
+                <div style="height: 10px"></div>
+                <div class="jsonBox"><pre id="cmdRes">{}</pre></div>
+              </div>
+            </div>
+
+            <div style="height: 12px"></div>
+
+            <div class="panel" style="background: var(--panel2); border-color: var(--border2); box-shadow: none">
+              <div class="panelHeader">
+                <div>
+                  <div class="title">Node Snapshot Ingest</div>
+                  <div class="subtitle">POST /v1/world/node-snapshots</div>
+                </div>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <label for="snapNodeId">node_id</label>
+                  <input id="snapNodeId" placeholder="telemetry-node" />
+                </div>
+                <div class="row">
+                  <label for="snapBaseUrl">base_url</label>
+                  <input id="snapBaseUrl" placeholder="http://127.0.0.1:8730" />
+                </div>
+                <div class="row">
+                  <label for="snapOk">ok</label>
+                  <select id="snapOk">
+                    <option value="">(unset)</option>
+                    <option value="true">true</option>
+                    <option value="false">false</option>
+                  </select>
+                </div>
+                <div class="row">
+                  <label for="snapCaps">capabilities (json)</label>
+                  <textarea id="snapCaps" placeholder='{"service":"telemetry-node"}'></textarea>
+                </div>
+                <div class="row">
+                  <label for="snapHealth">health (json)</label>
+                  <textarea id="snapHealth" placeholder='{"ok":true,"service":"telemetry-node"}'></textarea>
+                </div>
+                <div class="row">
+                  <label for="snapErr">error (json, optional)</label>
+                  <textarea id="snapErr" placeholder='{"message":"..."}'></textarea>
+                </div>
+                <div class="pillbar">
+                  <button id="btnSendSnap" class="primary">Send Snapshot</button>
+                  <button id="btnCopySnapRes">Copy Last Response</button>
+                </div>
+                <div style="height: 10px"></div>
+                <div class="jsonBox"><pre id="snapRes">{}</pre></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const LS_TOKEN_KEY = "hapa_janus_world_dev_token_v1";
+
+      const el = {
+        baseUrl: document.getElementById("baseUrl"),
+        token: document.getElementById("token"),
+        banner: document.getElementById("banner"),
+        pillHealth: document.getElementById("pillHealth"),
+        pillCaps: document.getElementById("pillCaps"),
+        pillLatest: document.getElementById("pillLatest"),
+        pillTime: document.getElementById("pillTime"),
+        pillEventsCount: document.getElementById("pillEventsCount"),
+        pillUnhandled: document.getElementById("pillUnhandled"),
+        pillNodeSnaps: document.getElementById("pillNodeSnaps"),
+        since: document.getElementById("since"),
+        filter: document.getElementById("filter"),
+        eventsList: document.getElementById("eventsList"),
+        eventDetail: document.getElementById("eventDetail"),
+        stateJson: document.getElementById("stateJson"),
+        cmdType: document.getElementById("cmdType"),
+        cmdId: document.getElementById("cmdId"),
+        cmdActor: document.getElementById("cmdActor"),
+        cmdData: document.getElementById("cmdData"),
+        cmdRes: document.getElementById("cmdRes"),
+        snapNodeId: document.getElementById("snapNodeId"),
+        snapBaseUrl: document.getElementById("snapBaseUrl"),
+        snapOk: document.getElementById("snapOk"),
+        snapCaps: document.getElementById("snapCaps"),
+        snapHealth: document.getElementById("snapHealth"),
+        snapErr: document.getElementById("snapErr"),
+        snapRes: document.getElementById("snapRes"),
+      };
+
+      const state = {
+        connected: false,
+        paused: false,
+        events: [],
+        selectedSeq: null,
+        lastState: null,
+        healthOk: null,
+        capsOk: null,
+        latestSeq: 0,
+        timers: { health: null, events: null, snapshot: null },
+      };
+
+      function isLoopbackHost(hostname) {
+        const h = String(hostname || "").toLowerCase();
+        return h === "localhost" || h === "127.0.0.1" || h === "::1" || h.startsWith("127.");
+      }
+
+      function normalizeToken(raw) {
+        const v = String(raw || "").trim();
+        if (!v) return "";
+        if (v.toLowerCase().startsWith("bearer ")) return v.slice(7).trim();
+        return v;
+      }
+
+      function showBanner(msg) {
+        el.banner.style.display = msg ? "block" : "none";
+        el.banner.textContent = msg || "";
+      }
+
+      function setPill(pill, text, cls) {
+        pill.className = "pill" + (cls ? " " + cls : "");
+        pill.textContent = text;
+      }
+
+      function nowIso() {
+        return new Date().toISOString();
+      }
+
+      function baseUrl() {
+        const v = String(el.baseUrl.value || "").trim();
+        return v.replace(/\/+$/, "");
+      }
+
+      function authHeaders() {
+        const tok = normalizeToken(el.token.value);
+        if (!tok) return {};
+        return { Authorization: "Bearer " + tok };
+      }
+
+      async function httpJson(method, path, { authed = false, body = null } = {}) {
+        const url = baseUrl() + path;
+        const headers = { ...(authed ? authHeaders() : {}) };
+        let payload = undefined;
+        if (body !== null) {
+          headers["Content-Type"] = "application/json";
+          payload = JSON.stringify(body);
+        }
+        const res = await fetch(url, { method, headers, body: payload });
+        const text = await res.text();
+        let data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch {
+          data = null;
+        }
+        if (!res.ok) {
+          const msg = (data && (data.detail || data.error)) || text || "HTTP " + res.status;
+          throw new Error(method + " " + path + " failed: " + msg);
+        }
+        return data;
+      }
+
+      function pretty(obj) {
+        return JSON.stringify(obj, null, 2);
+      }
+
+      function copyText(text) {
+        try {
+          navigator.clipboard.writeText(String(text || ""));
+        } catch {
+          return;
+        }
+      }
+
+      function renderEvents() {
+        const filter = String(el.filter.value || "").trim().toLowerCase();
+        el.eventsList.innerHTML = "";
+
+        const items = state.events.filter((e) => {
+          if (!filter) return true;
+          return String(e.type || "").toLowerCase().includes(filter);
+        });
+
+        for (const e of items.slice().reverse()) {
+          const row = document.createElement("div");
+          row.className = "eventRow" + (state.selectedSeq === e.seq ? " active" : "");
+          row.onclick = () => {
+            state.selectedSeq = e.seq;
+            el.eventDetail.textContent = pretty(e);
+            renderEvents();
+          };
+
+          const left = document.createElement("div");
+          left.className = "eventSeq";
+          left.textContent = String(e.seq);
+
+          const right = document.createElement("div");
+          const t = document.createElement("div");
+          t.className = "eventType";
+          t.textContent = String(e.type || "");
+
+          const meta = document.createElement("div");
+          meta.className = "eventMeta";
+          const ts = e.ts ? new Date(Number(e.ts)).toISOString() : "—";
+          const actor =
+            e.actor && (e.actor.id || e.actor.kind) ? String((e.actor.kind || "actor") + ":" + (e.actor.id || "")) : "—";
+          meta.textContent = "ts=" + ts + "  actor=" + actor;
+
+          right.appendChild(t);
+          right.appendChild(meta);
+
+          row.appendChild(left);
+          row.appendChild(right);
+          el.eventsList.appendChild(row);
+        }
+
+        if (items.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "mini";
+          empty.style.padding = "12px";
+          empty.textContent = "No events (or filtered out).";
+          el.eventsList.appendChild(empty);
+        }
+      }
+
+      function updateHud() {
+        const latest = state.latestSeq || 0;
+        setPill(el.pillLatest, "latest_seq: " + latest, latest > 0 ? "ok" : "");
+
+        if (state.healthOk === true) setPill(el.pillHealth, "health: ok", "ok");
+        else if (state.healthOk === false) setPill(el.pillHealth, "health: bad", "bad");
+        else setPill(el.pillHealth, "health: unknown", "");
+
+        if (state.capsOk === true) setPill(el.pillCaps, "caps: ok", "ok");
+        else if (state.capsOk === false) setPill(el.pillCaps, "caps: bad", "bad");
+        else setPill(el.pillCaps, "caps: unknown", "");
+
+        setPill(el.pillTime, "last: " + nowIso(), "");
+
+        const evCount =
+          state.lastState && state.lastState.counts && typeof state.lastState.counts.events === "number" ? state.lastState.counts.events : "—";
+        const unhandled =
+          state.lastState && state.lastState.state && Array.isArray(state.lastState.state.unhandled)
+            ? state.lastState.state.unhandled.length
+            : "—";
+        const nodeSnaps = state.lastState && state.lastState.node_snapshots ? Object.keys(state.lastState.node_snapshots).length : "—";
+
+        setPill(el.pillEventsCount, "events: " + evCount, typeof evCount === "number" ? "" : "");
+        setPill(el.pillUnhandled, "unhandled: " + unhandled, typeof unhandled === "number" && unhandled > 0 ? "warn" : "");
+        setPill(el.pillNodeSnaps, "node_snapshots: " + nodeSnaps, typeof nodeSnaps === "number" && nodeSnaps > 0 ? "ok" : "");
+      }
+
+      async function refreshHealth() {
+        try {
+          const data = await httpJson("GET", "/health", { authed: false });
+          state.healthOk = data && data.ok === true;
+          if (typeof data.latest_seq === "number") state.latestSeq = data.latest_seq;
+          showBanner("");
+        } catch (err) {
+          state.healthOk = false;
+          showBanner(String(err && err.message ? err.message : err));
+        }
+        updateHud();
+      }
+
+      async function refreshCaps() {
+        try {
+          const data = await httpJson("GET", "/capabilities", { authed: true });
+          state.capsOk = data && data.service === "hapa-janus-world-node";
+          showBanner("");
+        } catch (err) {
+          state.capsOk = false;
+          showBanner(String(err && err.message ? err.message : err));
+        }
+        updateHud();
+      }
+
+      async function refreshState() {
+        try {
+          const data = await httpJson("GET", "/v1/world/state", { authed: true });
+          state.lastState = data;
+          el.stateJson.textContent = pretty(data);
+          if (typeof data.latest_seq === "number") state.latestSeq = data.latest_seq;
+          showBanner("");
+        } catch (err) {
+          showBanner(String(err && err.message ? err.message : err));
+        }
+        updateHud();
+      }
+
+      async function tailEventsOnce() {
+        if (state.paused) return;
+        const since = Math.max(0, parseInt(String(el.since.value || "0"), 10) || 0);
+        try {
+          const data = await httpJson("GET", "/v1/world/events?since=" + since + "&limit=200", { authed: true });
+          const events = (data && data.events) || [];
+          if (Array.isArray(events) && events.length > 0) {
+            for (const e of events) {
+              if (!e || typeof e.seq !== "number") continue;
+              if (state.events.find((x) => x.seq === e.seq)) continue;
+              state.events.push(e);
+              if (e.seq > state.latestSeq) state.latestSeq = e.seq;
+            }
+            state.events.sort((a, b) => a.seq - b.seq);
+            const last = state.events[state.events.length - 1];
+            if (last && typeof last.seq === "number") {
+              el.since.value = String(last.seq);
+            }
+            renderEvents();
+          }
+          if (typeof data.latest_seq === "number") state.latestSeq = data.latest_seq;
+          showBanner("");
+        } catch (err) {
+          showBanner(String(err && err.message ? err.message : err));
+        }
+        updateHud();
+      }
+
+      function startLoops() {
+        stopLoops();
+        state.timers.health = setInterval(refreshHealth, 2500);
+        state.timers.snapshot = setInterval(refreshState, 3500);
+        state.timers.events = setInterval(tailEventsOnce, 1200);
+      }
+
+      function stopLoops() {
+        for (const k of Object.keys(state.timers)) {
+          if (state.timers[k]) clearInterval(state.timers[k]);
+          state.timers[k] = null;
+        }
+      }
+
+      async function connect() {
+        state.connected = true;
+        state.paused = false;
+        state.events = [];
+        state.selectedSeq = null;
+        el.eventDetail.textContent = "{}";
+        el.stateJson.textContent = "{}";
+        el.since.value = "0";
+
+        const tok = normalizeToken(el.token.value);
+        if (tok && isLoopbackHost(window.location.hostname)) {
+          try {
+            localStorage.setItem(LS_TOKEN_KEY, tok);
+          } catch {
+            return;
+          }
+        }
+
+        await refreshHealth();
+        await refreshCaps();
+        await refreshState();
+        await tailEventsOnce();
+        startLoops();
+      }
+
+      function disconnect() {
+        state.connected = false;
+        stopLoops();
+        showBanner("");
+      }
+
+      function safeJsonParse(text, fallback) {
+        const raw = String(text || "").trim();
+        if (!raw) return fallback;
+        return JSON.parse(raw);
+      }
+
+      async function sendCommand() {
+        const type = String(el.cmdType.value || "").trim();
+        if (!type) throw new Error("Missing command type");
+        const data = safeJsonParse(el.cmdData.value, {});
+        const actor = safeJsonParse(el.cmdActor.value, null);
+
+        const body = { type, data };
+        const cmdId = String(el.cmdId.value || "").trim();
+        if (cmdId) body.command_id = cmdId;
+        if (actor) body.actor = actor;
+
+        const res = await httpJson("POST", "/v1/world/commands", { authed: true, body });
+        el.cmdRes.textContent = pretty(res);
+
+        const ev = res && res.event;
+        if (ev && typeof ev.seq === "number") {
+          const s = Math.max(0, ev.seq - 1);
+          el.since.value = String(s);
+        }
+
+        await tailEventsOnce();
+        await refreshState();
+      }
+
+      async function sendSnapshot() {
+        const nodeId = String(el.snapNodeId.value || "").trim();
+        if (!nodeId) throw new Error("Missing node_id");
+        const body = { node_id: nodeId };
+
+        const bu = String(el.snapBaseUrl.value || "").trim();
+        if (bu) body.base_url = bu;
+
+        const okRaw = String(el.snapOk.value || "").trim();
+        if (okRaw === "true") body.ok = true;
+        if (okRaw === "false") body.ok = false;
+
+        const caps = String(el.snapCaps.value || "").trim();
+        if (caps) body.capabilities = JSON.parse(caps);
+
+        const health = String(el.snapHealth.value || "").trim();
+        if (health) body.health = JSON.parse(health);
+
+        const err = String(el.snapErr.value || "").trim();
+        if (err) body.error = JSON.parse(err);
+
+        const res = await httpJson("POST", "/v1/world/node-snapshots", { authed: true, body });
+        el.snapRes.textContent = pretty(res);
+
+        await tailEventsOnce();
+        await refreshState();
+      }
+
+      async function quickSmoke() {
+        showBanner("");
+        try {
+          await refreshHealth();
+          await refreshCaps();
+          await sendCommand();
+        } catch (err) {
+          showBanner(String(err && err.message ? err.message : err));
+        }
+      }
+
+      document.getElementById("btnConnect").onclick = () => connect();
+      document.getElementById("btnDisconnect").onclick = () => disconnect();
+      document.getElementById("btnClearToken").onclick = () => {
+        try {
+          localStorage.removeItem(LS_TOKEN_KEY);
+        } catch {
+          return;
+        }
+        el.token.value = "";
+      };
+
+      document.getElementById("btnTail").onclick = () => {
+        state.paused = false;
+        tailEventsOnce();
+      };
+      document.getElementById("btnPause").onclick = () => {
+        state.paused = !state.paused;
+      };
+      document.getElementById("btnClearEvents").onclick = () => {
+        state.events = [];
+        state.selectedSeq = null;
+        el.eventDetail.textContent = "{}";
+        renderEvents();
+      };
+      document.getElementById("btnCopyEvent").onclick = () => copyText(el.eventDetail.textContent);
+      document.getElementById("btnRefreshState").onclick = () => refreshState();
+      document.getElementById("btnCopyState").onclick = () => copyText(el.stateJson.textContent);
+      document.getElementById("btnSendCmd").onclick = async () => {
+        showBanner("");
+        try {
+          await sendCommand();
+        } catch (err) {
+          showBanner(String(err && err.message ? err.message : err));
+        }
+      };
+      document.getElementById("btnCopyCmdRes").onclick = () => copyText(el.cmdRes.textContent);
+      document.getElementById("btnSendSnap").onclick = async () => {
+        showBanner("");
+        try {
+          await sendSnapshot();
+        } catch (err) {
+          showBanner(String(err && err.message ? err.message : err));
+        }
+      };
+      document.getElementById("btnCopySnapRes").onclick = () => copyText(el.snapRes.textContent);
+      document.getElementById("btnSelfTest").onclick = () => quickSmoke();
+
+      (function init() {
+        const defaultUrl = window.location.origin;
+        el.baseUrl.value = defaultUrl && defaultUrl.startsWith("http") ? defaultUrl : "http://127.0.0.1:8741";
+
+        if (isLoopbackHost(window.location.hostname)) {
+          try {
+            const saved = localStorage.getItem(LS_TOKEN_KEY);
+            if (saved) el.token.value = saved;
+          } catch {
+            return;
+          }
+        }
+
+        updateHud();
+        if (normalizeToken(el.token.value)) {
+          connect();
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,65 @@
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+
+# Local env
+.env
+
+# Auth tokens / secrets
+.node_token
+
+# Runtime / storage
+*.sqlite3
+*.sqlite
+*.db
+*.log
+
+# Test
+.pytest_cache/
+
+# Added by 2026-05-22 Hapa repo normalization
+# Hapa local repo normalization
+.env.*
+!.env.example
+logs/
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+coverage/
+.mypy_cache/
+.cache/
+*.db-*
+*.sqlite3-*
+*.wal
+*.shm
+*.tmp
+*.bak
+*.tgz
+*.zip
+*.tar
+*.tar.gz
+*.safetensors
+*.ckpt
+*.gguf
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.aiff
+secrets/
+credentials.json
+*credentials*.json
+DerivedData/
+.swiftpm/
+.build/
+xcuserdata/
