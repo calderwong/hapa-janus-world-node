@@ -1,0 +1,18 @@
+{
+  "node_type": "hapa-janus-world-node",
+  "canonical_id": "hapa-janus-world-node",
+  "aliases": ["Hapa Janus World Node", "Janus Bridge Console"],
+  "display_name": "Hapa Janus World Node",
+  "owner": "Hapa",
+  "implementation_root": "${HAPA_NODE_ROOT}",
+  "use_case": "Record append-only world events, derive replayable world-state snapshots, ingest node snapshots, and present a bridge console.",
+  "default_port": 8741,
+  "auth_type": "loopback_bearer",
+  "launch_config": {"command": "python3 -m hapa_janus_world_node start", "cwd": "${HAPA_NODE_ROOT}"},
+  "capabilities": ["world-events", "derived-state", "node-snapshots", "bridge-console"],
+  "endpoints": {"health": "/health", "capabilities": "/capabilities", "command": "/v1/command", "events": "/v1/events", "state": "/v1/state"},
+  "cli": {"command": "python3 -m hapa_janus_world_node", "commands": ["start", "stop", "status", "health", "capabilities", "command", "events", "state", "push-snapshot", "self-test"]},
+  "ui": {"entry": "web/index.html", "url": "http://127.0.0.1:8741/"},
+  "parity": {"api": true, "cli": true, "ui": true, "scope": "World-state writes are authority-sensitive and explicit; mutation routes remain token-gated."},
+  "docs": {"readme": "README.md", "agents": "AGENTS.md", "interfaces": "docs/INTERFACES.md"}
+}
