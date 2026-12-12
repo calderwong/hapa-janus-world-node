@@ -1,11 +1,20 @@
 # Janus world interfaces
 
-Use the [Janus CLI](../hapa_janus_world_node/cli.py) through `python -m hapa_janus_world_node`. The [Bridge console](../web/index.html) and [HTTP service](../hapa_janus_world_node/app.py) operate on the configured world. The console expects a token. Automatic first-party sessions and live end-to-end equivalence remain unverified.
+See the [interface contract](INTERFACES.md) for setup, session expiry and
+recovery. The [Bridge console](../web/index.html) opens a local session.
+[CLI clients](../hapa_janus_world_node/cli.py) use bearer authorization.
+Opening the console does not submit an event. Both the diagnostic command
+and the snapshot action write to the configured world. If an outcome is
+uncertain, check the log before submitting another command.
 
 | Capability | API | CLI | UI | Data source | Auth | Verification | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Connect | `GET /health`, `GET /capabilities` | `health`, `capabilities` | Connect | Runtime and world configuration | Public health, bearer for capabilities | Check the same port and capability set in both responses. | partial |
-| Follow changes | `GET /v1/world/events` | `events` | Tail or Pause | Ordered world event log | Bearer | Compare event sequences after the same cursor. Check limits before declaring a gap. | partial |
-| Inspect current state | `GET /v1/world/state` | `state` | Refresh | State derived from events | Bearer | Compare the latest sequence and inspect unhandled events before relying on the snapshot. | partial |
-| Write a world event | `POST /v1/world/commands` | `command` | Send Command | Operator input and event database | Explicit write authority and bearer | Use `make test` against fixtures. For a permitted write, compare its receipt to the event log. | partial |
-| Share a node snapshot | `POST /v1/world/node-snapshots` | `push-snapshot` | Send Snapshot | Origin node and world log | Explicit write authority and bearer | Compare the submitted node ID and stored event. Do not resend an unknown outcome. | partial |
+| Liveness | GET /health | health | Health indicator | Clock and latest event | Public | HTTP test | Implemented |
+| Access | POST /ui/session | No command | Automatic on load | Process memory | Local origin and intent | HTTP and JS tests | Local launcher only |
+| Discovery | GET /capabilities | capabilities | GET /ui/capabilities | Node metadata | Bearer or browser session on UI route | HTTP test | Implemented |
+| Command | POST /v1/world/commands | command | POST /ui/world/commands | Event log | Bearer or browser session on UI route | Temporary event and replay | Explicit write |
+| Events | GET /v1/world/events | events | GET /ui/world/events | Ordered SQLite events | Bearer or browser session on UI route | Shared sequence readback | Implemented |
+| State | GET /v1/world/state | state | GET /ui/world/state | Event projection and node context | Bearer or browser session on UI route | Temporary state readback | Implemented |
+| Node context | POST /v1/world/node-snapshots | push-snapshot | POST /ui/world/node-snapshots | SQLite node snapshots and event log | Bearer or browser session on UI route | Temporary round trip | Explicit write |
+| Diagnostics | Health, discovery and world routes | self-test | Check health and send command | Live world log | Bearer or browser session on UI route | Mocked and temporary checks | Both paths write real events |
+| Process management | No route | start, stop, status | No control | CLI runtime record | Local process access | Mocked startup | CLI only |

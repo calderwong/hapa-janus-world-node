@@ -27,14 +27,40 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 ## Run
 
 ```bash
-make dev or python -m hapa_janus_world_node.app
+python -m hapa_janus_world_node start
 ```
+
+Open `http://127.0.0.1:8741/` in a browser on the same machine. The owner
+launcher also supports `make start` and `python -m hapa_janus_world_node start --daemon`.
+The bridge establishes a short-lived local session automatically. The connected
+console reads capabilities, health, events and state. **Send Command** and
+**Check health and send command** both append the composed command to world
+history. **Send Snapshot** updates node context and appends a snapshot event.
+Connecting never sends a command or snapshot.
+
+Disconnect stops refreshes and disables writes. It does not invalidate other
+tabs or erase the cookie. If a write is unconfirmed, inspect the event tape
+before sending anything again. The first load removes this origin's old
+saved token key without reading the value. Unvisited profiles or origins
+may still hold the obsolete key.
+
+The CLI and integrations use bearer headers for `/capabilities` and
+`/v1/world/*`. The old query-token options have been retired. Migrate
+those clients to Authorization headers. Keep credentials out of URLs.
+See [the interface contract](docs/INTERFACES.md) for session limits,
+launcher requirements, the complete command mapping and verification scope.
 
 ## Test / verification
 
 ```bash
 make test
+python3 -m compileall hapa_janus_world_node tests
+node --test tests/janus-session.test.cjs
 ```
+
+These checks use temporary SQLite files and synthetic records. The browser
+tests need Node.js 18 or newer. The CLI `self-test` writes a real world
+event and requires explicit intent.
 
 ## Project structure
 
@@ -55,7 +81,7 @@ MIT License under Hapa.ai / Calder Wong. See `LICENSE`.
 
 ![hapa-janus-world-node UI screenshot](docs/assets/screenshots/readme-hapa-janus-world-node.png)
 
-Janus Bridge Console event tape/state/admin UI.
+Historical view of the Janus Bridge Console. The current console opens a local session automatically.
 
 
 <!-- HAPA-README-QUALITY-PASS-2026-05-22 -->

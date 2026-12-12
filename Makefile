@@ -18,4 +18,4 @@ status:
 	. .venv/bin/activate && $(PY) -m hapa_janus_world_node status
 
 test:
-	. .venv/bin/activate && pytest -q
+	. .venv/bin/activate && $(PY) -m pytest -q

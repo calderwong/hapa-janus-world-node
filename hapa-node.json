@@ -1,7 +1,4 @@
-{
-  "id": "hapa-janus-world-node",
-  "name": "Hapa Janus World Node",
-  "intention": "Record append-only world events, derive replayable world-state snapshots, ingest node snapshots, and present a bridge console.",
+{"id":"hapa-janus-world-node","name":"Hapa Janus World Node","intention":"Record append-only world events, derive replayable world-state snapshots, ingest node snapshots, and present a bridge console.",
   "node_type": "hapa-janus-world-node",
   "canonical_id": "hapa-janus-world-node",
   "aliases": ["Hapa Janus World Node", "Janus Bridge Console"],
@@ -13,9 +10,9 @@
   "auth_type": "loopback_bearer",
   "launch_config": {"command": "python3 -m hapa_janus_world_node start", "cwd": "${HAPA_NODE_ROOT}"},
   "capabilities": ["world-events", "derived-state", "node-snapshots", "bridge-console"],
-  "endpoints": {"health": "/health", "capabilities": "/capabilities", "command": "/v1/command", "events": "/v1/events", "state": "/v1/state"},
+  "endpoints": {"health": "/health", "capabilities": "/capabilities", "command": "/v1/world/commands", "events": "/v1/world/events", "state": "/v1/world/state", "node_snapshots": "/v1/world/node-snapshots"},
   "cli": {"command": "python3 -m hapa_janus_world_node", "commands": ["start", "stop", "status", "health", "capabilities", "command", "events", "state", "push-snapshot", "self-test"]},
-  "ui": {"entry": "web/index.html", "url": "http://127.0.0.1:8741/"},
-  "parity": {"api": true, "cli": true, "ui": true, "scope": "World-state writes are authority-sensitive and explicit; mutation routes remain token-gated."},
+  "ui": {"entry": "web/index.html", "auth": "loopback_http_only_session", "session": "/ui/session", "world": "/ui/world", "url": "http://127.0.0.1:8741/"},
+  "parity": {"api": true, "cli": true, "ui": true, "scope": "Explicit writes share owner handlers behind API bearer or local browser session checks."},
   "docs": {"readme": "README.md", "agents": "AGENTS.md", "interfaces": "docs/INTERFACES.md"}
 }

@@ -172,7 +172,12 @@ def _cmd_start(args: argparse.Namespace) -> int:
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "hapa_janus_world_node.app:app",
+                "hapa_janus_world_node.app:create_bridge_app",
+                "--factory",
+                "--no-proxy-headers",
+                "--no-access-log",
+                "--workers",
+                "1",
                 "--host",
                 host,
                 "--port",
@@ -197,7 +202,9 @@ def _cmd_start(args: argparse.Namespace) -> int:
     print(f"Starting (base_url={base_url})")
     print("Token is in .node_token (or HAPA_JANUS_WORLD_NODE_TOKEN env).")
 
-    uvicorn.run("hapa_janus_world_node.app:app", host=host, port=port, log_level="info")
+    uvicorn.run("hapa_janus_world_node.app:create_bridge_app", factory=True,
+                host=host, port=port, log_level="info", workers=1,
+                proxy_headers=False, access_log=False)
     return 0
 
 

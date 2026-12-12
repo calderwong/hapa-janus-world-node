@@ -9,6 +9,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("HAPA_JANUS_WORLD_NODE_TOKEN", "test-token")
     monkeypatch.setenv("HAPA_JANUS_WORLD_NODE_STORAGE_DIR", str(tmp_path / "data"))
 
+    monkeypatch.setenv("HAPA_JANUS_WORLD_NODE_DB_PATH", str(tmp_path / "data" / "test.sqlite3"))
     app = create_app()
     with TestClient(app) as c:
         yield c
