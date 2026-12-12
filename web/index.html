@@ -23,6 +23,8 @@
         --shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
       }
 
+      button:disabled { opacity: .5; cursor: default; }
+
       * {
         box-sizing: border-box;
       }
@@ -309,20 +311,15 @@
           </div>
         </div>
         <div class="body">
-          <div class="banner" id="banner"></div>
+          <div class="banner" id="banner" role="alert"></div>
           <div class="row">
-            <label for="baseUrl">base_url</label>
-            <input id="baseUrl" placeholder="http://127.0.0.1:8741" />
-          </div>
-          <div class="row">
-            <label for="token">token</label>
-            <input id="token" placeholder="Bearer token (see .node_token)" />
+            <label for="baseUrl">Local origin</label>
+            <input id="baseUrl" readonly />
           </div>
           <div class="pillbar">
             <button id="btnConnect" class="primary">Connect</button>
             <button id="btnDisconnect">Disconnect</button>
-            <button id="btnClearToken" class="danger">Clear Saved Token</button>
-            <div class="mini">Hint: token is stored in <code>.node_token</code> (repo root). Query-token auth is disabled by default.</div>
+            <div class="mini" id="connection" role="status">Opening the local session…</div>
           </div>
         </div>
       </div>
@@ -332,7 +329,7 @@
           <div class="panelHeader">
             <div>
               <div class="title">Event Tape</div>
-              <div class="subtitle">truth plane • GET /v1/world/events</div>
+              <div class="subtitle">truth plane • GET /ui/world/events</div>
             </div>
             <div class="pillbar">
               <button id="btnTail">Tail</button>
@@ -369,7 +366,7 @@
           <div class="panelHeader">
             <div>
               <div class="title">State Snapshot</div>
-              <div class="subtitle">derived projection • GET /v1/world/state</div>
+              <div class="subtitle">derived projection • GET /ui/world/state</div>
             </div>
             <div class="pillbar">
               <button id="btnRefreshState">Refresh</button>
@@ -393,7 +390,7 @@
               <div class="subtitle">commands + context ingest</div>
             </div>
             <div class="pillbar">
-              <button id="btnSelfTest">Quick Smoke</button>
+              <button id="btnSelfTest">Check health and send command</button>
             </div>
           </div>
           <div class="body">
@@ -401,7 +398,7 @@
               <div class="panelHeader">
                 <div>
                   <div class="title">Command Composer</div>
-                  <div class="subtitle">POST /v1/world/commands</div>
+                  <div class="subtitle">POST /ui/world/commands</div>
                 </div>
               </div>
               <div class="body">
@@ -436,7 +433,7 @@
               <div class="panelHeader">
                 <div>
                   <div class="title">Node Snapshot Ingest</div>
-                  <div class="subtitle">POST /v1/world/node-snapshots</div>
+                  <div class="subtitle">POST /ui/world/node-snapshots</div>
                 </div>
               </div>
               <div class="body">
@@ -481,447 +478,8 @@
       </div>
     </div>
 
-    <script>
-      const LS_TOKEN_KEY = "hapa_janus_world_dev_token_v1";
-
-      const el = {
-        baseUrl: document.getElementById("baseUrl"),
-        token: document.getElementById("token"),
-        banner: document.getElementById("banner"),
-        pillHealth: document.getElementById("pillHealth"),
-        pillCaps: document.getElementById("pillCaps"),
-        pillLatest: document.getElementById("pillLatest"),
-        pillTime: document.getElementById("pillTime"),
-        pillEventsCount: document.getElementById("pillEventsCount"),
-        pillUnhandled: document.getElementById("pillUnhandled"),
-        pillNodeSnaps: document.getElementById("pillNodeSnaps"),
-        since: document.getElementById("since"),
-        filter: document.getElementById("filter"),
-        eventsList: document.getElementById("eventsList"),
-        eventDetail: document.getElementById("eventDetail"),
-        stateJson: document.getElementById("stateJson"),
-        cmdType: document.getElementById("cmdType"),
-        cmdId: document.getElementById("cmdId"),
-        cmdActor: document.getElementById("cmdActor"),
-        cmdData: document.getElementById("cmdData"),
-        cmdRes: document.getElementById("cmdRes"),
-        snapNodeId: document.getElementById("snapNodeId"),
-        snapBaseUrl: document.getElementById("snapBaseUrl"),
-        snapOk: document.getElementById("snapOk"),
-        snapCaps: document.getElementById("snapCaps"),
-        snapHealth: document.getElementById("snapHealth"),
-        snapErr: document.getElementById("snapErr"),
-        snapRes: document.getElementById("snapRes"),
-      };
-
-      const state = {
-        connected: false,
-        paused: false,
-        events: [],
-        selectedSeq: null,
-        lastState: null,
-        healthOk: null,
-        capsOk: null,
-        latestSeq: 0,
-        timers: { health: null, events: null, snapshot: null },
-      };
-
-      function isLoopbackHost(hostname) {
-        const h = String(hostname || "").toLowerCase();
-        return h === "localhost" || h === "127.0.0.1" || h === "::1" || h.startsWith("127.");
-      }
-
-      function normalizeToken(raw) {
-        const v = String(raw || "").trim();
-        if (!v) return "";
-        if (v.toLowerCase().startsWith("bearer ")) return v.slice(7).trim();
-        return v;
-      }
-
-      function showBanner(msg) {
-        el.banner.style.display = msg ? "block" : "none";
-        el.banner.textContent = msg || "";
-      }
-
-      function setPill(pill, text, cls) {
-        pill.className = "pill" + (cls ? " " + cls : "");
-        pill.textContent = text;
-      }
-
-      function nowIso() {
-        return new Date().toISOString();
-      }
-
-      function baseUrl() {
-        const v = String(el.baseUrl.value || "").trim();
-        return v.replace(/\/+$/, "");
-      }
-
-      function authHeaders() {
-        const tok = normalizeToken(el.token.value);
-        if (!tok) return {};
-        return { Authorization: "Bearer " + tok };
-      }
-
-      async function httpJson(method, path, { authed = false, body = null } = {}) {
-        const url = baseUrl() + path;
-        const headers = { ...(authed ? authHeaders() : {}) };
-        let payload = undefined;
-        if (body !== null) {
-          headers["Content-Type"] = "application/json";
-          payload = JSON.stringify(body);
-        }
-        const res = await fetch(url, { method, headers, body: payload });
-        const text = await res.text();
-        let data = null;
-        try {
-          data = text ? JSON.parse(text) : null;
-        } catch {
-          data = null;
-        }
-        if (!res.ok) {
-          const msg = (data && (data.detail || data.error)) || text || "HTTP " + res.status;
-          throw new Error(method + " " + path + " failed: " + msg);
-        }
-        return data;
-      }
-
-      function pretty(obj) {
-        return JSON.stringify(obj, null, 2);
-      }
-
-      function copyText(text) {
-        try {
-          navigator.clipboard.writeText(String(text || ""));
-        } catch {
-          return;
-        }
-      }
-
-      function renderEvents() {
-        const filter = String(el.filter.value || "").trim().toLowerCase();
-        el.eventsList.innerHTML = "";
-
-        const items = state.events.filter((e) => {
-          if (!filter) return true;
-          return String(e.type || "").toLowerCase().includes(filter);
-        });
-
-        for (const e of items.slice().reverse()) {
-          const row = document.createElement("div");
-          row.className = "eventRow" + (state.selectedSeq === e.seq ? " active" : "");
-          row.onclick = () => {
-            state.selectedSeq = e.seq;
-            el.eventDetail.textContent = pretty(e);
-            renderEvents();
-          };
-
-          const left = document.createElement("div");
-          left.className = "eventSeq";
-          left.textContent = String(e.seq);
-
-          const right = document.createElement("div");
-          const t = document.createElement("div");
-          t.className = "eventType";
-          t.textContent = String(e.type || "");
-
-          const meta = document.createElement("div");
-          meta.className = "eventMeta";
-          const ts = e.ts ? new Date(Number(e.ts)).toISOString() : "—";
-          const actor =
-            e.actor && (e.actor.id || e.actor.kind) ? String((e.actor.kind || "actor") + ":" + (e.actor.id || "")) : "—";
-          meta.textContent = "ts=" + ts + "  actor=" + actor;
-
-          right.appendChild(t);
-          right.appendChild(meta);
-
-          row.appendChild(left);
-          row.appendChild(right);
-          el.eventsList.appendChild(row);
-        }
-
-        if (items.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "mini";
-          empty.style.padding = "12px";
-          empty.textContent = "No events (or filtered out).";
-          el.eventsList.appendChild(empty);
-        }
-      }
-
-      function updateHud() {
-        const latest = state.latestSeq || 0;
-        setPill(el.pillLatest, "latest_seq: " + latest, latest > 0 ? "ok" : "");
-
-        if (state.healthOk === true) setPill(el.pillHealth, "health: ok", "ok");
-        else if (state.healthOk === false) setPill(el.pillHealth, "health: bad", "bad");
-        else setPill(el.pillHealth, "health: unknown", "");
-
-        if (state.capsOk === true) setPill(el.pillCaps, "caps: ok", "ok");
-        else if (state.capsOk === false) setPill(el.pillCaps, "caps: bad", "bad");
-        else setPill(el.pillCaps, "caps: unknown", "");
-
-        setPill(el.pillTime, "last: " + nowIso(), "");
-
-        const evCount =
-          state.lastState && state.lastState.counts && typeof state.lastState.counts.events === "number" ? state.lastState.counts.events : "—";
-        const unhandled =
-          state.lastState && state.lastState.state && Array.isArray(state.lastState.state.unhandled)
-            ? state.lastState.state.unhandled.length
-            : "—";
-        const nodeSnaps = state.lastState && state.lastState.node_snapshots ? Object.keys(state.lastState.node_snapshots).length : "—";
-
-        setPill(el.pillEventsCount, "events: " + evCount, typeof evCount === "number" ? "" : "");
-        setPill(el.pillUnhandled, "unhandled: " + unhandled, typeof unhandled === "number" && unhandled > 0 ? "warn" : "");
-        setPill(el.pillNodeSnaps, "node_snapshots: " + nodeSnaps, typeof nodeSnaps === "number" && nodeSnaps > 0 ? "ok" : "");
-      }
-
-      async function refreshHealth() {
-        try {
-          const data = await httpJson("GET", "/health", { authed: false });
-          state.healthOk = data && data.ok === true;
-          if (typeof data.latest_seq === "number") state.latestSeq = data.latest_seq;
-          showBanner("");
-        } catch (err) {
-          state.healthOk = false;
-          showBanner(String(err && err.message ? err.message : err));
-        }
-        updateHud();
-      }
-
-      async function refreshCaps() {
-        try {
-          const data = await httpJson("GET", "/capabilities", { authed: true });
-          state.capsOk = data && data.service === "hapa-janus-world-node";
-          showBanner("");
-        } catch (err) {
-          state.capsOk = false;
-          showBanner(String(err && err.message ? err.message : err));
-        }
-        updateHud();
-      }
-
-      async function refreshState() {
-        try {
-          const data = await httpJson("GET", "/v1/world/state", { authed: true });
-          state.lastState = data;
-          el.stateJson.textContent = pretty(data);
-          if (typeof data.latest_seq === "number") state.latestSeq = data.latest_seq;
-          showBanner("");
-        } catch (err) {
-          showBanner(String(err && err.message ? err.message : err));
-        }
-        updateHud();
-      }
-
-      async function tailEventsOnce() {
-        if (state.paused) return;
-        const since = Math.max(0, parseInt(String(el.since.value || "0"), 10) || 0);
-        try {
-          const data = await httpJson("GET", "/v1/world/events?since=" + since + "&limit=200", { authed: true });
-          const events = (data && data.events) || [];
-          if (Array.isArray(events) && events.length > 0) {
-            for (const e of events) {
-              if (!e || typeof e.seq !== "number") continue;
-              if (state.events.find((x) => x.seq === e.seq)) continue;
-              state.events.push(e);
-              if (e.seq > state.latestSeq) state.latestSeq = e.seq;
-            }
-            state.events.sort((a, b) => a.seq - b.seq);
-            const last = state.events[state.events.length - 1];
-            if (last && typeof last.seq === "number") {
-              el.since.value = String(last.seq);
-            }
-            renderEvents();
-          }
-          if (typeof data.latest_seq === "number") state.latestSeq = data.latest_seq;
-          showBanner("");
-        } catch (err) {
-          showBanner(String(err && err.message ? err.message : err));
-        }
-        updateHud();
-      }
-
-      function startLoops() {
-        stopLoops();
-        state.timers.health = setInterval(refreshHealth, 2500);
-        state.timers.snapshot = setInterval(refreshState, 3500);
-        state.timers.events = setInterval(tailEventsOnce, 1200);
-      }
-
-      function stopLoops() {
-        for (const k of Object.keys(state.timers)) {
-          if (state.timers[k]) clearInterval(state.timers[k]);
-          state.timers[k] = null;
-        }
-      }
-
-      async function connect() {
-        state.connected = true;
-        state.paused = false;
-        state.events = [];
-        state.selectedSeq = null;
-        el.eventDetail.textContent = "{}";
-        el.stateJson.textContent = "{}";
-        el.since.value = "0";
-
-        const tok = normalizeToken(el.token.value);
-        if (tok && isLoopbackHost(window.location.hostname)) {
-          try {
-            localStorage.setItem(LS_TOKEN_KEY, tok);
-          } catch {
-            return;
-          }
-        }
-
-        await refreshHealth();
-        await refreshCaps();
-        await refreshState();
-        await tailEventsOnce();
-        startLoops();
-      }
-
-      function disconnect() {
-        state.connected = false;
-        stopLoops();
-        showBanner("");
-      }
-
-      function safeJsonParse(text, fallback) {
-        const raw = String(text || "").trim();
-        if (!raw) return fallback;
-        return JSON.parse(raw);
-      }
-
-      async function sendCommand() {
-        const type = String(el.cmdType.value || "").trim();
-        if (!type) throw new Error("Missing command type");
-        const data = safeJsonParse(el.cmdData.value, {});
-        const actor = safeJsonParse(el.cmdActor.value, null);
-
-        const body = { type, data };
-        const cmdId = String(el.cmdId.value || "").trim();
-        if (cmdId) body.command_id = cmdId;
-        if (actor) body.actor = actor;
-
-        const res = await httpJson("POST", "/v1/world/commands", { authed: true, body });
-        el.cmdRes.textContent = pretty(res);
-
-        const ev = res && res.event;
-        if (ev && typeof ev.seq === "number") {
-          const s = Math.max(0, ev.seq - 1);
-          el.since.value = String(s);
-        }
-
-        await tailEventsOnce();
-        await refreshState();
-      }
-
-      async function sendSnapshot() {
-        const nodeId = String(el.snapNodeId.value || "").trim();
-        if (!nodeId) throw new Error("Missing node_id");
-        const body = { node_id: nodeId };
-
-        const bu = String(el.snapBaseUrl.value || "").trim();
-        if (bu) body.base_url = bu;
-
-        const okRaw = String(el.snapOk.value || "").trim();
-        if (okRaw === "true") body.ok = true;
-        if (okRaw === "false") body.ok = false;
-
-        const caps = String(el.snapCaps.value || "").trim();
-        if (caps) body.capabilities = JSON.parse(caps);
-
-        const health = String(el.snapHealth.value || "").trim();
-        if (health) body.health = JSON.parse(health);
-
-        const err = String(el.snapErr.value || "").trim();
-        if (err) body.error = JSON.parse(err);
-
-        const res = await httpJson("POST", "/v1/world/node-snapshots", { authed: true, body });
-        el.snapRes.textContent = pretty(res);
-
-        await tailEventsOnce();
-        await refreshState();
-      }
-
-      async function quickSmoke() {
-        showBanner("");
-        try {
-          await refreshHealth();
-          await refreshCaps();
-          await sendCommand();
-        } catch (err) {
-          showBanner(String(err && err.message ? err.message : err));
-        }
-      }
-
-      document.getElementById("btnConnect").onclick = () => connect();
-      document.getElementById("btnDisconnect").onclick = () => disconnect();
-      document.getElementById("btnClearToken").onclick = () => {
-        try {
-          localStorage.removeItem(LS_TOKEN_KEY);
-        } catch {
-          return;
-        }
-        el.token.value = "";
-      };
-
-      document.getElementById("btnTail").onclick = () => {
-        state.paused = false;
-        tailEventsOnce();
-      };
-      document.getElementById("btnPause").onclick = () => {
-        state.paused = !state.paused;
-      };
-      document.getElementById("btnClearEvents").onclick = () => {
-        state.events = [];
-        state.selectedSeq = null;
-        el.eventDetail.textContent = "{}";
-        renderEvents();
-      };
-      document.getElementById("btnCopyEvent").onclick = () => copyText(el.eventDetail.textContent);
-      document.getElementById("btnRefreshState").onclick = () => refreshState();
-      document.getElementById("btnCopyState").onclick = () => copyText(el.stateJson.textContent);
-      document.getElementById("btnSendCmd").onclick = async () => {
-        showBanner("");
-        try {
-          await sendCommand();
-        } catch (err) {
-          showBanner(String(err && err.message ? err.message : err));
-        }
-      };
-      document.getElementById("btnCopyCmdRes").onclick = () => copyText(el.cmdRes.textContent);
-      document.getElementById("btnSendSnap").onclick = async () => {
-        showBanner("");
-        try {
-          await sendSnapshot();
-        } catch (err) {
-          showBanner(String(err && err.message ? err.message : err));
-        }
-      };
-      document.getElementById("btnCopySnapRes").onclick = () => copyText(el.snapRes.textContent);
-      document.getElementById("btnSelfTest").onclick = () => quickSmoke();
-
-      (function init() {
-        const defaultUrl = window.location.origin;
-        el.baseUrl.value = defaultUrl && defaultUrl.startsWith("http") ? defaultUrl : "http://127.0.0.1:8741";
-
-        if (isLoopbackHost(window.location.hostname)) {
-          try {
-            const saved = localStorage.getItem(LS_TOKEN_KEY);
-            if (saved) el.token.value = saved;
-          } catch {
-            return;
-          }
-        }
-
-        updateHud();
-        if (normalizeToken(el.token.value)) {
-          connect();
-        }
-      })();
-    </script>
+    <script src="/janus-session.js"></script>
+    <script src="/bridge.js"></script>
 
   <script data-hapa-kanban-ingress="hapa-app-hapa-janus-world-node">
     (function () {

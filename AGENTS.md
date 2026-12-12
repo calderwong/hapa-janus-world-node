@@ -26,7 +26,9 @@
 ## Safe Edit Boundaries
 
 - Treat world-state writes as authority-sensitive and keep write operations explicit.
-- Keep the service loopback-first and token-gated for mutation routes.
+- Keep the service loopback-first. Require bearer headers for `/capabilities` and `/v1/world/*`. Keep `/ui` behind the owner launcher's exact loopback and browser session checks.
+- Preserve explicit command and snapshot writes. Never retry a mutation after an ambiguous error. See [the interface contract](docs/INTERFACES.md).
+- Test both launcher modes with mocks. The live CLI self-test appends a real event.
 - Do not commit `.node_token`, `.env`, SQLite event/state DBs, generated snapshots, logs, or private node state.
 - Preserve event ordering, IDs, timestamps, provenance, and replayability when changing world-state logic.
 - Significant canon/world-state promotions should leave evidence in Overwatch or the relevant Quest board.
@@ -52,6 +54,7 @@
 ```bash
 make test
 python3 -m compileall hapa_janus_world_node tests
+node --test tests/janus-session.test.cjs
 ```
 
 Prefer compile/static checks when a live world-state write would create unwanted side effects.

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from typing import Optional
+from secrets import compare_digest
 
 from fastapi import HTTPException, Request
 
 
-def verify_request_token(request: Request, expected_token: str, *, allow_query_token: bool = False) -> None:
+def verify_request_token(request: Request, expected_token: str) -> None:
     token = None
 
     auth = request.headers.get("authorization")
@@ -14,10 +15,7 @@ def verify_request_token(request: Request, expected_token: str, *, allow_query_t
         if len(parts) == 2 and parts[0].lower() == "bearer":
             token = parts[1]
 
-    if token is None and allow_query_token:
-        token = request.query_params.get("token")
-
-    if not token or token != expected_token:
+    if not token or not compare_digest(token.encode(), expected_token.encode()):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 

@@ -46,7 +46,6 @@ class Settings:
     token: str
     token_is_generated: bool
     token_file: Path
-    allow_query_token: bool
     storage_dir: Path
     db_path: Path
 
@@ -80,10 +79,6 @@ def load_settings() -> Settings:
         token = secrets.token_hex(16)
         token_is_generated = True
 
-    allow_query_token = env_truthy(os.environ.get("HAPA_JANUS_WORLD_NODE_ALLOW_QUERY_TOKEN")) or env_truthy(
-        os.environ.get("HAPA_JANUS_WORLD_ALLOW_QUERY_TOKEN")
-    )
-
     storage_dir = _env_path("HAPA_JANUS_WORLD_NODE_STORAGE_DIR", Path.cwd() / "data").resolve()
     db_path = _env_path("HAPA_JANUS_WORLD_NODE_DB_PATH", storage_dir / "hapa_janus_world_node.sqlite3").resolve()
 
@@ -95,7 +90,6 @@ def load_settings() -> Settings:
         token=token,
         token_is_generated=token_is_generated,
         token_file=token_file,
-        allow_query_token=allow_query_token,
         storage_dir=storage_dir,
         db_path=db_path,
     )
