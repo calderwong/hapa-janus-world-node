@@ -1,4 +1,7 @@
 {
+  "id": "hapa-janus-world-node",
+  "name": "Hapa Janus World Node",
+  "intention": "Record append-only world events, derive replayable world-state snapshots, ingest node snapshots, and present a bridge console.",
   "node_type": "hapa-janus-world-node",
   "canonical_id": "hapa-janus-world-node",
   "aliases": ["Hapa Janus World Node", "Janus Bridge Console"],
