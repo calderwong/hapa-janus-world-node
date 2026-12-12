@@ -1,5 +1,7 @@
 # Hapa Janus World Node
 
+[Interface coverage and verification](docs/FEATURE_PARITY.md)
+
 Local world truth kernel with a SQLite-backed event log, derived state snapshot, FastAPI service, tests, and browser bridge UI.
 
 <!-- HAPA_ECOSYSTEM_CONTEXT_START -->
